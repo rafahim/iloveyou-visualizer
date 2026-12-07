@@ -1,153 +1,269 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="description" content="A heart slowly drawn with repeated I love you messages." />
-  <title>I Love You — Text Heart</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="A romantic heart animation created with repeated I love you text.">
+
+  <title>I Love You ❤️ | Love Text Animation</title>
+
   <style>
-    :root { color-scheme: dark; background: #000; }
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
-    body { -webkit-tap-highlight-color: transparent; }
-    #stage { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
-    canvas { display: block; width: 100%; height: 100%; background: #000; touch-action: manipulation; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
   </style>
 </head>
+
 <body>
-  <main id="stage" aria-label="Heart formed from repeated I love you text">
-    <canvas id="love" role="img" aria-label="A pink heart slowly formed from the words I love you"></canvas>
+
+  <main id="stage">
+    <canvas id="love"></canvas>
   </main>
-<script>
-(() => {
-  'use strict';
-  const canvas = document.getElementById('love');
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const phrase = 'I love you';
-  const TAU = Math.PI * 2;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // The reference uses horizontal phrases placed at equal PARAMETER steps,
-  // not equal distances along the curve. This naturally bunches words at
-  // the top cleft and bottom point, as in the original animation.
-  const samples = [];
-  const parameterStep = 0.044;
-  let minHeartY = Infinity, maxHeartY = -Infinity;
-  for (let t = 0; t < TAU; t += parameterStep) {
-    const x = 16 * Math.pow(Math.sin(t), 3);
-    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t)
-            - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    samples.push({ t, x, y, seed: samples.length });
-    minHeartY = Math.min(minHeartY, y);
-    maxHeartY = Math.max(maxHeartY, y);
-  }
-  const heartYMid = (minHeartY + maxHeartY) / 2;
-  const heartYSpan = maxHeartY - minHeartY;
+  <script>
+    (() => {
+      "use strict";
 
-  // Each pass follows the same heart, beginning at the upper notch and
-  // travelling down the right lobe, around the point, and up the left lobe.
-  // Slightly different scales create the closely layered text outline.
-  const tracks = [
-    { scale: 0.900, delay: 0.0,  alpha: 0.67, phase: 0.000 },
-    { scale: 0.932, delay: 2.0,  alpha: 0.72, phase: 0.022 },
-    { scale: 0.960, delay: 4.0,  alpha: 0.76, phase: -0.018 },
-    { scale: 1.000, delay: 6.0,  alpha: 0.79, phase: 0.036 },
-    { scale: 1.040, delay: 8.0,  alpha: 0.73, phase: -0.032 },
-    { scale: 1.060, delay: 10.0, alpha: 0.66, phase: 0.050 }
-  ];
-  const drawDuration = 3.35;
-  const startDelay = 0.22;
+      const canvas = document.getElementById("love");
+      const ctx = canvas.getContext("2d", { alpha: false });
 
-  let width = 0, height = 0, dpr = 1, fontSize = 9;
-  let centerX = 0, centerY = 0, unitScale = 1;
-  let startTime = performance.now();
+      const phrase = "I love you";
+      const TAU = Math.PI * 2;
 
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
 
-    centerX = width / 2;
-    centerY = height / 2;
-    const maxHeartWidth = Math.min(width * 0.75, 620);
-    const maxHeartHeight = Math.min(height * 0.50, 560);
-    const xShapeFactor = 0.90;
-    const yShapeFactor = 0.89;
-    unitScale = Math.min(maxHeartWidth / (32 * xShapeFactor), maxHeartHeight / (heartYSpan * yShapeFactor));
-    fontSize = Math.max(6.2, Math.min(10.2, unitScale * 0.43));
-  }
+      const samples = [];
+      const parameterStep = 0.044;
 
-  function render(now) {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, width, height);
+      let minHeartY = Infinity;
+      let maxHeartY = -Infinity;
 
-    const elapsed = reducedMotion ? 30 : Math.max(0, (now - startTime) / 1000);
-    const animTime = Math.max(0, elapsed - startDelay);
+      // Generate heart coordinates
+      for (let t = 0; t < TAU; t += parameterStep) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
 
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `600 ${fontSize}px Arial, Helvetica, sans-serif`;
-    ctx.shadowColor = 'rgba(255, 130, 184, 0.46)';
-    ctx.shadowBlur = Math.max(1.2, fontSize * 0.34);
+        const y =
+          13 * Math.cos(t)
+          - 5 * Math.cos(2 * t)
+          - 2 * Math.cos(3 * t)
+          - Math.cos(4 * t);
 
-    for (let ti = 0; ti < tracks.length; ti++) {
-      const track = tracks[ti];
-      const progress = reducedMotion
-        ? 1
-        : Math.max(0, Math.min(1, (animTime - track.delay) / drawDuration));
-      if (progress <= 0) continue;
+        samples.push({
+          t,
+          x,
+          y,
+          seed: samples.length
+        });
 
-      const visibleCount = Math.ceil(samples.length * progress);
-      for (let i = 0; i < visibleCount; i++) {
-        const p = samples[i];
-        const after = Math.max(0, animTime - (track.delay + drawDuration));
-        const alive = reducedMotion ? 0 : after;
-        // Very small independent drift/shimmer: the heart stays in place,
-        // while individual words retain the soft, living movement in the clip.
-        const waveX = reducedMotion ? 0 : Math.sin(alive * 1.8 + p.seed * 0.23 + ti) * 1.05;
-        const waveY = reducedMotion ? 0 : Math.sin(alive * 1.55 + p.seed * 0.19 + ti * 0.8) * 1.25;
-        const shiftedT = p.t + track.phase;
-        const pathX = 16 * Math.pow(Math.sin(shiftedT), 3);
-        const pathY = 13 * Math.cos(shiftedT) - 5 * Math.cos(2 * shiftedT)
-                    - 2 * Math.cos(3 * shiftedT) - Math.cos(4 * shiftedT);
-        const x = centerX + pathX * unitScale * 0.90 * track.scale + waveX;
-        const y = centerY - (pathY - heartYMid) * unitScale * 0.89 * track.scale + waveY;
-
-        const settle = progress < 1
-          ? Math.min(1, Math.max(0.18, (progress * samples.length - i) * 0.7))
-          : 1;
-        const shimmer = reducedMotion
-          ? 0.92
-          : 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(now / 610 + p.seed * 0.33 + ti * 0.7));
-        const color = (ti === 0 || (i + ti) % 9 === 0) ? '#f8c9dc' : '#efa4c3';
-
-        ctx.globalAlpha = track.alpha * shimmer * settle;
-        ctx.fillStyle = color;
-        ctx.fillText(phrase, x, y);
+        minHeartY = Math.min(minHeartY, y);
+        maxHeartY = Math.max(maxHeartY, y);
       }
-    }
-    ctx.restore();
 
-    if (!reducedMotion) requestAnimationFrame(render);
-  }
+      const heartYMid = (minHeartY + maxHeartY) / 2;
+      const heartYSpan = maxHeartY - minHeartY;
 
-  function restart() {
-    startTime = performance.now();
-  }
+      // Heart animation layers
+      const tracks = [
+        { scale: 0.900, delay: 0, alpha: 0.67, phase: 0 },
+        { scale: 0.932, delay: 2, alpha: 0.72, phase: 0.022 },
+        { scale: 0.960, delay: 4, alpha: 0.76, phase: -0.018 },
+        { scale: 1.000, delay: 6, alpha: 0.79, phase: 0.036 },
+        { scale: 1.040, delay: 8, alpha: 0.73, phase: -0.032 },
+        { scale: 1.060, delay: 10, alpha: 0.66, phase: 0.050 }
+      ];
 
-  window.addEventListener('resize', resize, { passive: true });
-  canvas.addEventListener('click', restart);
-  resize();
-  requestAnimationFrame(render);
+      const drawDuration = 3.35;
+      const startDelay = 0.22;
 
-  // Exposed only for deterministic preview/testing; it does not affect use.
-  window.__loveRestart = restart;
-})();
-</script>
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let fontSize = 9;
+
+      let centerX = 0;
+      let centerY = 0;
+      let unitScale = 1;
+
+      let startTime = performance.now();
+
+      // Responsive canvas
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        centerX = width / 2;
+        centerY = height / 2;
+
+        const maxHeartWidth = Math.min(width * 0.75, 620);
+        const maxHeartHeight = Math.min(height * 0.50, 560);
+
+        unitScale = Math.min(
+          maxHeartWidth / (32 * 0.90),
+          maxHeartHeight / (heartYSpan * 0.89)
+        );
+
+        fontSize = Math.max(
+          6.2,
+          Math.min(10.2, unitScale * 0.43)
+        );
+      }
+
+      // Draw animation
+      function render(now) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, width, height);
+
+        const elapsed = reducedMotion
+          ? 30
+          : Math.max(0, (now - startTime) / 1000);
+
+        const animTime = Math.max(0, elapsed - startDelay);
+
+        ctx.save();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.font = `600 ${fontSize}px Arial, Helvetica, sans-serif`;
+
+        ctx.shadowColor = "rgba(255, 130, 184, 0.46)";
+        ctx.shadowBlur = Math.max(1.2, fontSize * 0.34);
+
+        tracks.forEach((track, ti) => {
+          const progress = reducedMotion
+            ? 1
+            : Math.max(
+                0,
+                Math.min(1, (animTime - track.delay) / drawDuration)
+              );
+
+          if (progress <= 0) return;
+
+          const visibleCount = Math.ceil(samples.length * progress);
+
+          for (let i = 0; i < visibleCount; i++) {
+            const p = samples[i];
+
+            const after = Math.max(
+              0,
+              animTime - (track.delay + drawDuration)
+            );
+
+            const waveX = reducedMotion
+              ? 0
+              : Math.sin(after * 1.8 + p.seed * 0.23 + ti) * 1.05;
+
+            const waveY = reducedMotion
+              ? 0
+              : Math.sin(after * 1.55 + p.seed * 0.19 + ti * 0.8) * 1.25;
+
+            const shiftedT = p.t + track.phase;
+
+            const pathX = 16 * Math.pow(Math.sin(shiftedT), 3);
+
+            const pathY =
+              13 * Math.cos(shiftedT)
+              - 5 * Math.cos(2 * shiftedT)
+              - 2 * Math.cos(3 * shiftedT)
+              - Math.cos(4 * shiftedT);
+
+            const x =
+              centerX +
+              pathX * unitScale * 0.90 * track.scale +
+              waveX;
+
+            const y =
+              centerY -
+              (pathY - heartYMid) * unitScale * 0.89 * track.scale +
+              waveY;
+
+            const settle = progress < 1
+              ? Math.min(
+                  1,
+                  Math.max(0.18, (progress * samples.length - i) * 0.7)
+                )
+              : 1;
+
+            const shimmer = reducedMotion
+              ? 0.92
+              : 0.78 +
+                0.22 * (
+                  0.5 +
+                  0.5 * Math.sin(now / 610 + p.seed * 0.33 + ti * 0.7)
+                );
+
+            const color =
+              (ti === 0 || (i + ti) % 9 === 0)
+                ? "#f8c9dc"
+                : "#efa4c3";
+
+            ctx.globalAlpha = track.alpha * shimmer * settle;
+            ctx.fillStyle = color;
+
+            ctx.fillText(phrase, x, y);
+          }
+        });
+
+        ctx.restore();
+
+        if (!reducedMotion) {
+          requestAnimationFrame(render);
+        }
+      }
+
+      // Restart animation
+      function restart() {
+        startTime = performance.now();
+      }
+
+      window.addEventListener("resize", resize);
+
+      canvas.addEventListener("click", restart);
+
+      resize();
+      requestAnimationFrame(render);
+
+    })();
+  </script>
+
 </body>
 </html>
