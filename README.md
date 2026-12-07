@@ -1,13 +1,27 @@
-I Love You — Text Heart Animation
+# ❤️ Love Text Animation
 
-Files:
-- love-animation.html: single-file website, with no external libraries or build step.
+A beautiful romantic heart animation created using repeated **"I love you"** text. Watch as the words gradually form a glowing pink heart against a dark background.
 
-Run:
-1. Open love-animation.html in a modern browser, or
-2. Upload it to any static hosting provider (CloudPanel, GitHub Pages, Netlify, etc.).
+## ✨ Features
 
-The animation builds the heart in stages from repeated horizontal “I love you” phrases.
-It begins at the upper cleft, travels around the heart, and adds several closely layered
-text passes. The finished heart remains visible with a subtle shimmer. Tap/click the
-animation to replay it.
+- ❤️ Heart created using repeated "I love you" text
+- 💗 Animated heart drawing effect
+- ✨ Pink glow effect
+- 🖤 Minimal black background
+- 💓 Smooth animation and heartbeat effect
+- 📱 Responsive design
+- ⚡ Lightweight and easy to use
+- 🌐 No external libraries required
+
+## 🛠️ Built With
+
+- HTML5
+- CSS3
+- JavaScript
+
+## 🚀 Getting Started
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/love-text-animation.git
